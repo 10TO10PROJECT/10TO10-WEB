@@ -5,10 +5,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { RegionProvider } from "@/contexts/RegionContext";
+import { LoginSheetProvider } from "@/contexts/LoginSheetContext";
+import DesktopSidePanels from "./components/web/DesktopSidePanels";
 import SplashScreen from "./components/SplashScreen";
 import LoginLandingPage from "./pages/LoginLandingPage";
 import AuthPage from "./pages/AuthPage";
 import ApiAuthPage from "./pages/apiAuth/ApiAuthPage";
+import { SESSION_EXPIRED_EVENT } from "./lib/api/client";
 import { isApiAuthEnabled } from "./lib/api/config";
 import { ApiRegionProvider } from "./lib/api/region";
 import { apiParentRoutes } from "./pages/api/routes";
@@ -124,6 +127,13 @@ const App = () => {
     return () => window.removeEventListener("unhandledrejection", handleRejection);
   }, []);
 
+  // 세션이 끝나면 화면이 게스트로 남을 수 있으므로 이전 계정의 조회 결과를 지운다.
+  useEffect(() => {
+    const clearCache = () => queryClient.clear();
+    window.addEventListener(SESSION_EXPIRED_EVENT, clearCache);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, clearCache);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -134,6 +144,7 @@ const App = () => {
           {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
           <BrowserRouter>
             <ReleaseNoticeGate>
+            <LoginSheetProvider>
             <Routes>
               <Route path="/" element={<LoginLandingPage />} />
               {/* 예전 유형 선택(둘러보기) 주소는 첫 화면으로 보낸다. */}
@@ -154,13 +165,13 @@ const App = () => {
                 </>
               )}
 
+              {/* 앱 백엔드 방식의 학부모 화면: 비로그인 둘러보기를 라우트 안에서 가른다. */}
+              {isApiAuthEnabled && apiParentRoutes}
+
               {/* 로그인한 사용자만 볼 수 있는 화면 (앱과 동일) */}
               <Route element={<RequireAuth />}>
                 {isApiAuthEnabled ? (
-                  <>
-                    {apiParentRoutes}
-                    {apiAcademyRoutes}
-                  </>
+                  apiAcademyRoutes
                 ) : (
                   <>
                     {/* Parent Routes (/p prefix) */}
@@ -302,6 +313,9 @@ const App = () => {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
+            {/* 키보드·화면 낭독기가 앱 화면을 먼저 읽도록 뒤에 둔다. */}
+            <DesktopSidePanels />
+            </LoginSheetProvider>
             </ReleaseNoticeGate>
           </BrowserRouter>
         </ApiRegionProvider>

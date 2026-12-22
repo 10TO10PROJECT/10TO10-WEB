@@ -991,7 +991,7 @@ const AcademyDetailPage = () => {
       </main>
 
       {/* 하단 고정 버튼. 떠 있는 하단 탭(약 96px)에 가리지 않도록 아래를 비운다. */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-app-gray-100 bg-white">
+      <div className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-lg border-t border-app-gray-100 bg-white">
         <div className="max-w-lg mx-auto flex gap-2 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
           <button
             type="button"

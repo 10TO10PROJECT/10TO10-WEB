@@ -55,6 +55,8 @@ export default {
           "error-bg": "#FFEFEF",
           favorite: "#E52E2E",
           text: "#242628",
+          /** 민트 버튼 위 글자 */
+          ink: "#0B2A26",
           "text-body": "#4A4A4A",
           "text-sub": "#6F7173",
           "text-disabled": "#A1A3A5",
@@ -70,6 +72,14 @@ export default {
             800: "#4A4A4A",
             900: "#1A1A1A",
           },
+        },
+        // PC 웹 양옆 여백
+        web: {
+          bg: "#0E1214",
+          card: "#151C1F",
+          text: "#F2F5F4",
+          sub: "#B9C6C3",
+          muted: "#8FA19D",
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

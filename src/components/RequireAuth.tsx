@@ -35,9 +35,9 @@ const RequireAuth = () => {
         if (!cancelled) redirectToLogin();
       });
 
-    // 로그아웃하거나 세션이 만료되면 첫 화면으로 보낸다.
+    // 로그아웃하면 첫 화면으로, 앱 백엔드 세션이 만료되면 다시 로그인하도록 로그인 화면으로 보낸다.
     const goToLanding = () => navigate("/", { replace: true });
-    window.addEventListener(SESSION_EXPIRED_EVENT, goToLanding);
+    window.addEventListener(SESSION_EXPIRED_EVENT, redirectToLogin);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -46,7 +46,7 @@ const RequireAuth = () => {
 
     return () => {
       cancelled = true;
-      window.removeEventListener(SESSION_EXPIRED_EVENT, goToLanding);
+      window.removeEventListener(SESSION_EXPIRED_EVENT, redirectToLogin);
       subscription.unsubscribe();
     };
     // 주소가 바뀔 때마다 다시 확인할 필요는 없다. 로그아웃은 위 구독이 처리한다.

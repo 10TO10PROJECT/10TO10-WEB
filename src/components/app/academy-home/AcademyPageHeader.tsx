@@ -21,7 +21,7 @@ const AcademyPageHeader = ({ title, onBack, trailing, showLogo = false }: Academ
   const navigate = useNavigate();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-app-gray-100 bg-white">
+    <header className="sticky top-0 z-40 mx-auto max-w-lg border-b border-app-gray-100 bg-white">
       <div className="relative mx-auto flex h-12 max-w-lg items-center px-2">
         {showLogo && (
           <div className="absolute left-12">

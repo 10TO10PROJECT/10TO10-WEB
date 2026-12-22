@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import {
   exploreKeys,
@@ -41,6 +42,7 @@ interface ExploreAcademyContentProps {
 const ExploreAcademyContent = ({ query, view }: ExploreAcademyContentProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { promptLoginIfGuest } = useLoginSheet();
   const queryKey = exploreKeys.academies(query);
   const academiesQuery = useQuery({ queryKey, queryFn: () => getExploreAcademies(query), ...APP_QUERY_OPTIONS });
   const academies = academiesQuery.data ?? EMPTY_ACADEMIES;
@@ -66,6 +68,7 @@ const ExploreAcademyContent = ({ query, view }: ExploreAcademyContentProps) => {
 
   /** 하트를 바로 바꾸고, 서버 반영 뒤 목록을 다시 불러온다. 실패하면 원래대로 돌린다. */
   const toggleBookmark = async (academy: ExploreAcademy) => {
+    if (promptLoginIfGuest({ action: "저장을", screen: "학원" })) return;
     setBookmarkOverride(academy.id, !isBookmarked(academy));
     try {
       await toggleAcademyBookmark(academy.id);
@@ -75,6 +78,11 @@ const ExploreAcademyContent = ({ query, view }: ExploreAcademyContentProps) => {
     }
     // 새 목록이 오면(또는 실패하면) 서버 값을 그대로 쓴다.
     setBookmarkOverride(academy.id, null);
+  };
+
+  const openConsultation = (academy: ExploreAcademy, path: string) => {
+    if (promptLoginIfGuest({ action: "상담 예약을", screen: "학원" })) return;
+    navigate(path, { state: routeStateOf(academy) });
   };
 
   const openDetail = (academy: ExploreAcademy) =>
@@ -98,12 +106,12 @@ const ExploreAcademyContent = ({ query, view }: ExploreAcademyContentProps) => {
               onBookmark={() => void toggleBookmark(mapAcademy)}
               onChat={
                 mapAcademy.ctaChatEnabled
-                  ? () => navigate(chatConsultationPath(mapAcademy.id), { state: routeStateOf(mapAcademy) })
+                  ? () => openConsultation(mapAcademy, chatConsultationPath(mapAcademy.id))
                   : null
               }
               onVisit={
                 mapAcademy.ctaConsultationEnabled
-                  ? () => navigate(visitReservationPath(mapAcademy.id), { state: routeStateOf(mapAcademy) })
+                  ? () => openConsultation(mapAcademy, visitReservationPath(mapAcademy.id))
                   : null
               }
             />
@@ -118,7 +126,7 @@ const ExploreAcademyContent = ({ query, view }: ExploreAcademyContentProps) => {
       {academiesQuery.isPending && <LoadingView />}
       {academiesQuery.isError && (
         <ErrorRetryView
-          message={apiErrorMessage(academiesQuery.error, "학원 목록을 불러오지 못했어요.")}
+          message={apiErrorMessage(academiesQuery.error, "학원 목록을 불러오지 못했어요.")} error={academiesQuery.error}
           onRetry={() => void academiesQuery.refetch()}
         />
       )}

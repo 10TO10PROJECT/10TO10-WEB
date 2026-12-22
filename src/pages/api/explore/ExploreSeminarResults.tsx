@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
 import SeminarCatalogTile from "@/components/app/home/SeminarCatalogTile";
 import { apiErrorMessage } from "@/lib/api/client";
 import { getExploreSeminars } from "@/lib/api/explore";
 import { useApiRegion } from "@/lib/api/region";
 import { logError } from "@/lib/errorLogger";
+import { isLoginRequiredError } from "@/lib/guest";
 import type { SeminarCatalogItem } from "@/lib/researchFeed/types";
 
 interface ExploreSeminarResultsProps {
@@ -86,7 +88,8 @@ const ExploreSeminarResults = ({ keyword, subject, grade, trailing }: ExploreSem
             <Loader2 className="h-8 w-8 animate-spin text-app-green2" />
           </div>
         )}
-        {error !== null && (
+        {isLoginRequiredError(error) && <LoginNeededNotice />}
+        {error !== null && !isLoginRequiredError(error) && (
           <button type="button" onClick={() => void load(items.length === 0 ? null : cursor)} className={TEXT_BUTTON_CLASS}>
             {apiErrorMessage(error, "설명회를 불러오지 못했어요. 다시 시도")}
           </button>

@@ -120,7 +120,13 @@ function expireSession(): void {
  */
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<unknown> {
   const useAuth = options.auth !== false;
-  let response = await send(path, options, useAuth ? tokenStorage.accessToken : null);
+  const accessToken = useAuth ? tokenStorage.accessToken : null;
+  let response = await send(path, options, accessToken);
+
+  // 비로그인 둘러보기: 만료될 세션이 없으므로 로그인이 필요하다는 것만 알린다.
+  if (response.status === HTTP_UNAUTHORIZED && useAuth && !accessToken) {
+    throw new ApiError(defaultMessageFor(HTTP_UNAUTHORIZED), HTTP_UNAUTHORIZED);
+  }
 
   if (response.status === HTTP_UNAUTHORIZED && useAuth) {
     const refreshed = await refreshOnce();

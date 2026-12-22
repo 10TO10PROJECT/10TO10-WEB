@@ -3,9 +3,11 @@ import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ResearchArticleCard from "@/components/app/home/ResearchArticleCard";
 import SeminarCatalogTile from "@/components/app/home/SeminarCatalogTile";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
 import { useRegion } from "@/contexts/RegionContext";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 import { logError } from "@/lib/errorLogger";
+import { isLoginRequiredError } from "@/lib/guest";
 import {
   getResearchFeedRepository,
   type FeedArticle,
@@ -47,7 +49,8 @@ const ResearchFeedPanel = ({ regionId }: ResearchFeedPanelProps) => {
   const [seminars, setSeminars] = useState<SeminarCatalogItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
+  const failed = failure !== null;
   // 탭·지역을 바꾼 뒤 늦게 도착한 이전 응답을 버리기 위한 요청 번호
   const generationRef = useRef(0);
 
@@ -56,7 +59,7 @@ const ResearchFeedPanel = ({ regionId }: ResearchFeedPanelProps) => {
       const reset = fromCursor === null;
       const generation = reset ? ++generationRef.current : generationRef.current;
       setLoading(true);
-      setFailed(false);
+      setFailure(null);
       if (reset) {
         setArticles([]);
         setSeminars([]);
@@ -80,7 +83,7 @@ const ResearchFeedPanel = ({ regionId }: ResearchFeedPanelProps) => {
       } catch (error) {
         if (generation !== generationRef.current) return;
         logError("ResearchFeedPanel", error);
-        setFailed(true);
+        setFailure(error);
       } finally {
         if (generation === generationRef.current) setLoading(false);
       }
@@ -136,7 +139,9 @@ const ResearchFeedPanel = ({ regionId }: ResearchFeedPanelProps) => {
             />
           ))}
 
-      {failed ? (
+      {isLoginRequiredError(failure) ? (
+        <LoginNeededNotice />
+      ) : failed ? (
         <div className="py-6 text-center">
           <p className="text-body-md text-app-gray-600">소식을 불러오지 못했어요.</p>
           <button

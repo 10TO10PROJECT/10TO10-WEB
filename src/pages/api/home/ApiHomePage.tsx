@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BottomNavigation from "@/components/BottomNavigation";
+import { GuestHomeHeader, GuestProfileBanner } from "@/components/guest/GuestHomeParts";
 import ResearchFeedPanel from "@/components/app/home/ResearchFeedPanel";
 import { ApiRegionSelector, useApiRegion } from "@/lib/api/region";
+import { useIsGuest } from "@/lib/guest";
 import ResearchProfileNotice from "@/pages/api/research/ResearchProfileNotice";
 import reservationIcon from "@/assets/app/home/reservation.png";
 import myClassIcon from "@/assets/app/home/myclass.png";
@@ -25,6 +27,7 @@ const SHORTCUTS: readonly { label: string; icon: string; path: string }[] = [
  */
 const ApiHomePage = () => {
   const navigate = useNavigate();
+  const isGuest = useIsGuest();
   const { region } = useApiRegion();
   // 학년 확인을 저장하면 글 목록을 처음부터 다시 읽게 한다.
   const [feedVersion, setFeedVersion] = useState(0);
@@ -33,9 +36,10 @@ const ApiHomePage = () => {
   return (
     <div className="min-h-screen bg-app-shell pb-28">
       <div className="mx-auto min-h-screen max-w-lg bg-white">
-        <header className="flex items-center px-5 py-2.5">
+        {isGuest && <GuestHomeHeader />}
+        <div className="flex items-center px-5 py-2.5">
           <ApiRegionSelector />
-        </header>
+        </div>
 
         <nav className="flex justify-between px-5 py-4">
           {SHORTCUTS.map((item) => (
@@ -55,9 +59,9 @@ const ApiHomePage = () => {
           ))}
         </nav>
 
-        <hr className="mb-4 border-app-gray-100" />
+        {isGuest ? <GuestProfileBanner /> : <hr className="mb-4 border-app-gray-100" />}
         <ResearchFeedPanel key={feedVersion} regionId={regionId === null ? null : String(regionId)} />
-        <ResearchProfileNotice onChanged={() => setFeedVersion((version) => version + 1)} />
+        {!isGuest && <ResearchProfileNotice onChanged={() => setFeedVersion((version) => version + 1)} />}
       </div>
       <BottomNavigation />
     </div>

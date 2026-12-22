@@ -97,7 +97,7 @@ const SuperAdminExplorePage = () => {
 
   return (
     <div className="min-h-screen bg-app-shell pb-28">
-      <div className="sticky top-0 z-40 bg-white">
+      <div className="sticky top-0 z-40 mx-auto max-w-lg bg-white">
         {/* 탐색 탭과 같은 제목 줄: 왼쪽 제목, 오른쪽 지역 선택 + 로고 */}
         <header className="mx-auto flex h-14 max-w-lg items-center px-5">
           <h1 className="text-headline font-semibold text-app-text">학원 탐색</h1>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -22,17 +23,23 @@ function safeRedirect(value: string | null): string | null {
   return path;
 }
 
+/** 로그인하지 않고 나갈 때 갈 곳. 비로그인으로 열 수 있는 학부모 화면이면 보던 화면으로 돌아간다. */
+const exitPath = (redirect: string | null): string => (redirect?.startsWith("/p/") ? redirect : "/");
+
 /**
  * 앱 백엔드(휴대폰 인증) 로그인·가입 화면. `VITE_AUTH_PROVIDER=api` 일 때 `/auth` 에 연결된다.
  */
 const ApiAuthPage = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const redirect = safeRedirect(searchParams.get("redirect"));
   const showUnsupportedNotice = searchParams.get("notice") === NOTICE_UNSUPPORTED;
   const [mode, setMode] = useState<Mode>(searchParams.get("mode") === "signup" ? "signup" : "login");
 
   const goHome = async (preferred: string | null) => {
+    // 비로그인이나 다른 계정으로 받아 둔 조회 결과를 쓰지 않는다.
+    queryClient.clear();
     try {
       const homePath = await resolveHomePath();
       navigate(preferred ?? homePath ?? "/", { replace: true });
@@ -77,8 +84,8 @@ const ApiAuthPage = () => {
   if (mode === "signup") {
     return (
       <ApiSignupFlow
-        onExit={() => navigate("/")}
-        onDone={() => void goHome(null)}
+        onExit={() => navigate(exitPath(redirect), { replace: true })}
+        onDone={() => void goHome(redirect)}
         onAcademyVerified={() => navigate(ACADEMY_SIGNUP_ONBOARDING_PATH, { replace: true })}
       />
     );
@@ -86,7 +93,7 @@ const ApiAuthPage = () => {
 
   return (
     <ApiLoginStep
-      onBack={() => navigate("/")}
+      onBack={() => navigate(exitPath(redirect), { replace: true })}
       onLoggedIn={() => void goHome(redirect)}
       onGoToSignup={() => setMode("signup")}
     />

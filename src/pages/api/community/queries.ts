@@ -13,6 +13,7 @@ import {
   searchCommunity,
 } from "@/lib/api/community";
 import type { CommunitySearchType } from "@/lib/api/communityModels";
+import { useIsGuest } from "@/lib/guest";
 
 const ROOT = ["api", "community"] as const;
 
@@ -63,16 +64,24 @@ export const useCommunitySearch = (q: string | null, type: CommunitySearchType) 
     enabled: q !== null,
   });
 
-export const useSubscribedSchools = (enabled: boolean) =>
-  useQuery({ queryKey: communityKeys.subscribedSchools, queryFn: fetchSubscribedSchools, enabled });
+export const useSubscribedSchools = (enabled: boolean) => {
+  const isGuest = useIsGuest();
+  return useQuery({
+    queryKey: communityKeys.subscribedSchools,
+    queryFn: fetchSubscribedSchools,
+    enabled: enabled && !isGuest,
+  });
+};
 
 const toIdSet = (ids: number[]): ReadonlySet<number> => new Set(ids);
 
 /** 좋아요한 게시글 id. 아직 받지 못했으면 null. */
 export function useLikedPostIds(): ReadonlySet<number> | null {
+  const isGuest = useIsGuest();
   const { data } = useQuery({
     queryKey: communityKeys.likedPostIds,
     queryFn: fetchLikedPostIds,
+    enabled: !isGuest,
     select: toIdSet,
   });
   return data ?? null;
@@ -82,7 +91,13 @@ const ME_STALE_MS = 5 * 60 * 1000;
 
 /** 로그인한 내 사용자 id. 아직 모르면 null. */
 export function useMyUserId(): number | null {
-  const { data } = useQuery({ queryKey: communityKeys.me, queryFn: fetchMe, staleTime: ME_STALE_MS });
+  const isGuest = useIsGuest();
+  const { data } = useQuery({
+    queryKey: communityKeys.me,
+    queryFn: fetchMe,
+    staleTime: ME_STALE_MS,
+    enabled: !isGuest,
+  });
   return data?.id ?? null;
 }
 

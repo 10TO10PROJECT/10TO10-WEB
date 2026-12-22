@@ -7,6 +7,7 @@ import MaskIcon from "@/components/app/community/MaskIcon";
 import { PostListTile, PostMetaRow } from "@/components/app/community/PostListTile";
 import searchIcon from "@/assets/app/signup/search.png";
 import schoolIcon from "@/assets/app/community/school.png";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import type { CommunitySubscribedSchool } from "@/lib/api/communityModels";
 import { cn } from "@/lib/utils";
@@ -58,7 +59,7 @@ const AcademyPostsView = () => {
 
   const renderList = () => {
     if (isPending) return <LoadingView />;
-    if (error) return <ErrorRetryView message={apiErrorMessage(error, LIST_ERROR_MESSAGE)} onRetry={() => refetch()} />;
+    if (error) return <ErrorRetryView message={apiErrorMessage(error, LIST_ERROR_MESSAGE)} error={error} onRetry={() => refetch()} />;
     if (data.posts.length === 0) return <EmptyMessageText message="아직 게시글이 없어요." className="text-app-text" />;
     return (
       <div className="divide-y divide-app-gray-100 pt-2">
@@ -143,9 +144,10 @@ const SchoolBoardCard = ({ school }: { school: CommunitySubscribedSchool }) => {
 const ParentCommunityView = () => {
   const navigate = useNavigate();
   const { data, error, isPending, refetch } = useCommunityMain();
+  const { promptLoginIfGuest } = useLoginSheet();
 
   if (isPending) return <LoadingView />;
-  if (error) return <ErrorRetryView message={apiErrorMessage(error, LIST_ERROR_MESSAGE)} onRetry={() => refetch()} />;
+  if (error) return <ErrorRetryView message={apiErrorMessage(error, LIST_ERROR_MESSAGE)} error={error} onRetry={() => refetch()} />;
 
   return (
     <div className="pt-2">
@@ -165,7 +167,9 @@ const ParentCommunityView = () => {
         <SectionHeader
           title="내 학교 게시판"
           trailing={<Plus className="h-6 w-6 text-app-gray-700" />}
-          onClick={() => navigate(communityPaths.schoolAdd)}
+          onClick={() => {
+            if (!promptLoginIfGuest({ action: "학교 추가를", screen: "커뮤니티" })) navigate(communityPaths.schoolAdd);
+          }}
         />
       </div>
       <div className="mt-3 space-y-3 px-5 pb-3">

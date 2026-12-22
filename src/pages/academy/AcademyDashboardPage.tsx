@@ -173,7 +173,7 @@ const AcademyDashboardPage = () => {
   return (
     <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-app-gray-100 bg-white">
+      <header className="sticky top-0 z-40 mx-auto max-w-lg border-b border-app-gray-100 bg-white">
         <div className="mx-auto flex h-12 max-w-lg items-center justify-between pl-5 pr-2">
           <div className="flex items-center gap-2.5">
             <Logo size="sm" showText={false} />

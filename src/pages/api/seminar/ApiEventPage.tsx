@@ -59,7 +59,7 @@ const ApiEventPage = () => {
     if (eventsQuery.isError) {
       return (
         <ErrorRetryView
-          message={apiErrorMessage(eventsQuery.error, LOAD_ERROR_MESSAGE)}
+          message={apiErrorMessage(eventsQuery.error, LOAD_ERROR_MESSAGE)} error={eventsQuery.error}
           onRetry={() => void eventsQuery.refetch()}
         />
       );

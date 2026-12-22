@@ -1007,7 +1007,7 @@ const FeedPostDetailSheet = ({
         </div>
 
         {/* 하단 고정 댓글 입력 바 (답글 작성 중에는 대상 안내 줄이 위에 붙는다) */}
-        <div className="fixed bottom-0 left-0 right-0 z-10 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-lg pb-[env(safe-area-inset-bottom,0px)]">
           <div className="mx-auto max-w-lg border-t border-app-gray-100 bg-white px-4 py-2.5">
             {isReplying && (
               <div className="mb-2 flex items-center justify-between text-body-sm text-app-gray-500">

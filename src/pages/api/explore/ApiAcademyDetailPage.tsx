@@ -1,12 +1,14 @@
 // 학원 상세 화면 (앱 academy_detail_page.dart). 탭: 홈 · 소식 · 강사진 · 개설강좌,
 // 하단 고정 채팅 상담 / 방문 상담 버튼.
 import { useQuery } from "@tanstack/react-query";
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, Heart } from "lucide-react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AppHeader from "@/components/app/AppHeader";
 import AppTag from "@/components/app/AppTag";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import { exploreKeys, getAcademyProfile, type AcademyProfile } from "@/lib/api/explore";
+import { useIsGuest } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 import AcademyHomeTab from "./AcademyHomeTab";
 import { AcademyCoursesTab, AcademyNewsTab, AcademyTeachersTab } from "./AcademyListTabs";
@@ -113,6 +115,31 @@ const ConsultButton = ({ label, enabled, mint, onClick }: ConsultButtonProps) =>
   </button>
 );
 
+/** 비로그인 하단 버튼: 관심 학원 저장과 상담 예약. 누르면 로그인 시트가 뜬다. */
+const GuestActions = ({ canConsult }: { canConsult: boolean }) => {
+  const { promptLoginIfGuest } = useLoginSheet();
+  return (
+    <div className="flex gap-2.5">
+      <button
+        type="button"
+        aria-label="관심 학원 저장"
+        onClick={() => promptLoginIfGuest({ action: "저장을", screen: "학원" })}
+        className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border border-app-gray-200 text-app-text"
+      >
+        <Heart className="h-[22px] w-[22px]" />
+      </button>
+      <button
+        type="button"
+        disabled={!canConsult}
+        onClick={() => promptLoginIfGuest({ action: "상담 예약을", screen: "학원" })}
+        className="h-[52px] flex-1 rounded-[14px] bg-app-main text-title-md font-extrabold text-app-ink disabled:bg-app-gray-100 disabled:text-app-gray-400"
+      >
+        상담 예약하기
+      </button>
+    </div>
+  );
+};
+
 /** 상담 버튼 중 막힌 것이 있을 때 그 이유 */
 function consultationNotice(profile: AcademyProfile | undefined): string {
   if (!profile) return "상담 가능 여부를 확인하고 있어요.";
@@ -131,6 +158,7 @@ const InvalidAcademy = () => (
 
 const AcademyDetail = ({ academyId }: { academyId: number }) => {
   const navigate = useNavigate();
+  const isGuest = useIsGuest();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = toDetailTab(searchParams.get(TAB_PARAM));
@@ -167,7 +195,7 @@ const AcademyDetail = ({ academyId }: { academyId: number }) => {
           {tab === "home" && profileQuery.isPending && <LoadingView />}
           {tab === "home" && profileQuery.isError && (
             <ErrorRetryView
-              message={apiErrorMessage(profileQuery.error, "학원 정보를 불러오지 못했어요.")}
+              message={apiErrorMessage(profileQuery.error, "학원 정보를 불러오지 못했어요.")} error={profileQuery.error}
               onRetry={() => void profileQuery.refetch()}
             />
           )}
@@ -177,23 +205,27 @@ const AcademyDetail = ({ academyId }: { academyId: number }) => {
           {tab === "courses" && <AcademyCoursesTab academyId={academyId} academyName={academyName} />}
         </div>
         <div className="shrink-0 border-t border-app-gray-100 px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
-          <div className="flex gap-2">
-            <ConsultButton
-              label="채팅 상담"
-              enabled={chatEnabled}
-              mint={false}
-              onClick={() => navigate(chatConsultationPath(academyId), { state: { academyName } })}
-            />
-            <ConsultButton
-              label="방문 상담"
-              enabled={visitEnabled}
-              mint
-              onClick={() =>
-                navigate(visitReservationPath(academyId), { state: { academyName, announceSubmit: true } })
-              }
-            />
-          </div>
-          {(!chatEnabled || !visitEnabled) && (
+          {isGuest ? (
+            <GuestActions canConsult={chatEnabled || visitEnabled} />
+          ) : (
+            <div className="flex gap-2">
+              <ConsultButton
+                label="채팅 상담"
+                enabled={chatEnabled}
+                mint={false}
+                onClick={() => navigate(chatConsultationPath(academyId), { state: { academyName } })}
+              />
+              <ConsultButton
+                label="방문 상담"
+                enabled={visitEnabled}
+                mint
+                onClick={() =>
+                  navigate(visitReservationPath(academyId), { state: { academyName, announceSubmit: true } })
+                }
+              />
+            </div>
+          )}
+          {(isGuest ? !chatEnabled && !visitEnabled : !chatEnabled || !visitEnabled) && (
             <p className="mt-1.5 text-center text-caption-ss font-medium text-app-gray-600">
               {consultationNotice(profile)}
             </p>
