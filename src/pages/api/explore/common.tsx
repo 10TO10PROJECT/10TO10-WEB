@@ -2,6 +2,8 @@
 import { useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Loader2 } from "lucide-react";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
+import { isLoginRequiredError } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 
 /** react-query 기본값 대신 앱(riverpod)처럼 재시도·포커스 재조회 없이 읽는다. */
@@ -15,24 +17,29 @@ export const LoadingView = ({ className }: { className?: string }) => (
 
 interface ErrorRetryViewProps {
   message: string;
+  /** 넘기면 로그인이 필요해 실패한 경우 오류 대신 로그인 안내를 보여 준다. */
+  error?: unknown;
   onRetry?: () => void;
 }
 
 /** 가운데 안내 문구와 (있으면) '다시 시도' 버튼 */
-export const ErrorRetryView = ({ message, onRetry }: ErrorRetryViewProps) => (
-  <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 text-center">
-    <p className="text-title-md text-app-gray-600">{message}</p>
-    {onRetry && (
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 rounded-md bg-app-green2 px-4 py-2 text-body-md font-medium text-white"
-      >
-        다시 시도
-      </button>
-    )}
-  </div>
-);
+export const ErrorRetryView = ({ message, error, onRetry }: ErrorRetryViewProps) => {
+  if (isLoginRequiredError(error)) return <LoginNeededNotice />;
+  return (
+    <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 text-center">
+      <p className="text-title-md text-app-gray-600">{message}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 rounded-md bg-app-green2 px-4 py-2 text-body-md font-medium text-white"
+        >
+          다시 시도
+        </button>
+      )}
+    </div>
+  );
+};
 
 export const EmptyMessageText = ({ children }: { children: ReactNode }) => (
   <div className="flex h-full min-h-40 items-center justify-center px-5 text-center text-body-md text-app-text-sub">

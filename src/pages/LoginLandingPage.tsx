@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { resolveHomePath } from "@/lib/session";
+import { Navigate, useNavigate } from "react-router-dom";
+import { useIsGuest } from "@/lib/guest";
+import { PARENT_HOME_PATH, resolveHomePath } from "@/lib/session";
 import mainLogoImage from "@/assets/app/common/mainlogo.png";
 
 /**
@@ -9,6 +10,7 @@ import mainLogoImage from "@/assets/app/common/mainlogo.png";
  */
 const LoginLandingPage = () => {
   const navigate = useNavigate();
+  const isGuest = useIsGuest();
 
   // 앱처럼 이미 로그인한 사용자는 첫 화면을 건너뛰고 역할별 홈으로 간다.
   useEffect(() => {
@@ -23,6 +25,9 @@ const LoginLandingPage = () => {
       cancelled = true;
     };
   }, [navigate]);
+
+  // 둘러보기를 지원하는 방식에서는 로그인 없이 홈부터 보여 준다.
+  if (isGuest) return <Navigate to={PARENT_HOME_PATH} replace />;
 
   return (
     <div className="flex min-h-screen min-h-dvh flex-col bg-app-shell">

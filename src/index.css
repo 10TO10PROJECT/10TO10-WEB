@@ -51,6 +51,13 @@
     --shadow-card: 0 1px 4px 0 rgb(0 0 0 / 0.06);
   }
 
+  /* 앱 화면보다 넓은 창에서는 양옆을 어둡게 둔다 (web.bg #0E1214) */
+  @media (min-width: 513px) {
+    :root {
+      --gutter: 200 17.6% 6.7%;
+    }
+  }
+
   .dark {
     --background: 164 20% 8%;
     --foreground: 164 20% 95%;

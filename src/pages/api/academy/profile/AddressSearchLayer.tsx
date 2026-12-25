@@ -88,7 +88,7 @@ const AddressSearchLayer = ({ title = "주소 검색", onSelect, onClose }: Addr
   };
 
   return (
-    <div role="dialog" aria-label={title} className="fixed inset-0 z-[9999] flex flex-col bg-white">
+    <div role="dialog" aria-label={title} className="fixed inset-0 z-[9999] flex flex-col bg-app-shell">
       <div className="relative mx-auto flex h-14 w-full max-w-lg shrink-0 items-center justify-center">
         <button
           type="button"

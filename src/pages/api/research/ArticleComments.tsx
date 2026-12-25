@@ -151,7 +151,7 @@ export const CommentComposer = ({
   }, [draft]);
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40">
+    <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-lg">
       <div className="mx-auto max-w-lg bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2">
         {reply && (
           <div className="flex items-center">

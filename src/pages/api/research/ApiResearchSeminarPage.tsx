@@ -12,6 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import {
   fetchSeminar,
   isExternalAvailable,
@@ -21,6 +23,7 @@ import {
   type SeminarRef,
 } from "@/lib/api/research";
 import { logError } from "@/lib/errorLogger";
+import { isLoginRequiredError } from "@/lib/guest";
 import { CenteredSpinner, openPublicUrl, researchErrorMessage, showResearchError, TextAction } from "./parts";
 import SeminarBody from "./SeminarBody";
 
@@ -77,6 +80,7 @@ interface ExternalSeminarProps {
 
 const ExternalSeminar = ({ seminarRef }: ExternalSeminarProps) => {
   const { state, reload } = useSeminar(seminarRef);
+  const { promptLoginIfGuest } = useLoginSheet();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [opening, setOpening] = useState(false);
   const seminar = state.status === "ready" ? state.seminar : null;
@@ -106,7 +110,8 @@ const ExternalSeminar = ({ seminarRef }: ExternalSeminarProps) => {
       <div className="mx-auto min-h-screen max-w-lg bg-white pb-28">
         <AppHeader title={seminar?.organizer.displayName ?? "설명회"} />
         {state.status === "loading" && <CenteredSpinner className="min-h-[60vh]" />}
-        {state.status === "error" && (
+        {state.status === "error" && isLoginRequiredError(state.error) && <LoginNeededNotice />}
+        {state.status === "error" && !isLoginRequiredError(state.error) && (
           <div className="flex min-h-[60vh] items-center justify-center px-5 text-center">
             <TextAction onClick={() => void reload(false)}>{researchErrorMessage(state.error, "다시 불러오기")}</TextAction>
           </div>
@@ -119,7 +124,9 @@ const ExternalSeminar = ({ seminarRef }: ExternalSeminarProps) => {
           <button
             type="button"
             disabled={!available || opening}
-            onClick={() => setConfirmOpen(true)}
+            onClick={() => {
+              if (!promptLoginIfGuest({ action: "신청을", screen: "설명회" })) setConfirmOpen(true);
+            }}
             className="h-14 w-full rounded-lg bg-app-main text-title-md font-semibold text-white disabled:bg-app-gray-200"
           >
             {buttonLabel}

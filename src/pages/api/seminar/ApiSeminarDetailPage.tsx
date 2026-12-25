@@ -8,6 +8,7 @@ import { z } from "zod";
 import AppBottomBar from "@/components/app/AppBottomBar";
 import AppHeader from "@/components/app/AppHeader";
 import mainLogo from "@/assets/app/common/mainlogo.png";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import { getSeminarDetail, seminarDetailQueryKey, type SeminarDetail } from "@/lib/api/seminar";
 import { seminarDDayLabel } from "@/lib/researchFeed/format";
@@ -153,6 +154,7 @@ function applyButtonLabel(detail: SeminarDetail): string {
 
 const ApiSeminarDetailPage = () => {
   const navigate = useNavigate();
+  const { promptLoginIfGuest } = useLoginSheet();
   const fallback = readFallbackState(useLocation().state);
   const seminarId = parseRouteId(useParams().id);
   const detailQuery = useQuery({
@@ -165,7 +167,7 @@ const ApiSeminarDetailPage = () => {
     return (
       <PageFrame>
         <AppHeader title={DEFAULT_HEADER_TITLE} />
-        <ErrorRetryView message={apiErrorMessage(detailQuery.error, LOAD_ERROR_MESSAGE)} />
+        <ErrorRetryView message={apiErrorMessage(detailQuery.error, LOAD_ERROR_MESSAGE)} error={detailQuery.error} />
       </PageFrame>
     );
   }
@@ -183,6 +185,11 @@ const ApiSeminarDetailPage = () => {
   const dDayLabel = seminarDDayLabel(detail.dDay) || fallback.dDay;
   const canOpenApply = !detail.isApplied && detail.canApply;
 
+  const openApply = () => {
+    if (promptLoginIfGuest({ action: "신청을", screen: "설명회" })) return;
+    navigate(`/p/seminar/${seminarId}/apply`, { state: { seminarTitle: title } });
+  };
+
   return (
     <PageFrame className="pb-28">
       <AppHeader title={detail.organizationName || DEFAULT_HEADER_TITLE} />
@@ -196,7 +203,7 @@ const ApiSeminarDetailPage = () => {
         <button
           type="button"
           disabled={!canOpenApply}
-          onClick={() => navigate(`/p/seminar/${seminarId}/apply`, { state: { seminarTitle: title } })}
+          onClick={openApply}
           className="h-14 w-full rounded-lg bg-app-main text-[20px] font-bold text-white disabled:bg-app-gray-300"
         >
           {applyButtonLabel(detail)}

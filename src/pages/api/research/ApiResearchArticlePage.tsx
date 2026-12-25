@@ -1,5 +1,9 @@
 import { useParams } from "react-router-dom";
 import AppHeader from "@/components/app/AppHeader";
+import GuestCommentGate from "@/components/guest/GuestCommentGate";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
+import { isLoginRequiredError, useIsGuest } from "@/lib/guest";
 import ArticleBody from "./ArticleBody";
 import { CommentComposer, CommentSection } from "./ArticleComments";
 import { CenteredSpinner, researchErrorMessage, TextAction } from "./parts";
@@ -13,10 +17,16 @@ const ApiResearchArticlePage = () => {
   const { articleId = "" } = useParams<{ articleId: string }>();
   const detail = useArticleDetail(articleId);
   const { articleState, comments } = detail;
+  const isGuest = useIsGuest();
+  const { promptLoginIfGuest } = useLoginSheet();
+  const promptComment = () => promptLoginIfGuest({ action: "댓글을", screen: "소식" });
+  // 비로그인은 첫 댓글만 보여 준다.
+  const guestItems = comments.items.slice(0, 1).map((comment) => ({ ...comment, replies: [] }));
 
   const renderBody = () => {
     if (articleState.status === "loading") return <CenteredSpinner className="min-h-[60vh]" />;
     if (articleState.status === "error") {
+      if (isLoginRequiredError(articleState.error)) return <LoginNeededNotice />;
       return (
         <div className={CENTER_AREA}>
           <TextAction onClick={detail.reloadArticle}>
@@ -36,22 +46,29 @@ const ApiResearchArticlePage = () => {
           article={article}
           interaction={interaction}
           mutating={detail.mutating}
-          onToggleLike={() => void detail.toggleLike(interaction)}
+          onToggleLike={() => {
+            if (!promptLoginIfGuest({ action: "좋아요를", screen: "소식" })) void detail.toggleLike(interaction);
+          }}
         />
         <div className="h-2 bg-app-gray-50" />
         <CommentSection
           commentCount={interaction.commentCount}
-          items={comments.items}
+          items={isGuest ? guestItems : comments.items}
           loading={comments.loading}
-          failed={comments.failed}
-          hasMore={comments.cursor !== null}
+          failed={!isGuest && comments.failed}
+          hasMore={!isGuest && comments.cursor !== null}
           myUserId={detail.myUserId}
           mutating={detail.mutating}
-          onReply={detail.setReply}
+          onReply={(target) => {
+            if (!promptComment()) detail.setReply(target);
+          }}
           onDelete={(comment) => void detail.removeComment(comment)}
           onReload={detail.reloadComments}
           onLoadMore={detail.loadMoreComments}
         />
+        {isGuest && !comments.loading && (
+          <GuestCommentGate hiddenCount={Math.max(0, interaction.commentCount - guestItems.length)} />
+        )}
       </>
     );
   };
@@ -62,14 +79,16 @@ const ApiResearchArticlePage = () => {
         <AppHeader title="" />
         {renderBody()}
       </div>
-      <CommentComposer
-        draft={detail.draft}
-        reply={detail.reply}
-        mutating={detail.mutating}
-        onDraftChange={detail.setDraft}
-        onCancelReply={() => detail.setReply(null)}
-        onSend={() => void detail.sendComment()}
-      />
+      {!isGuest && (
+        <CommentComposer
+          draft={detail.draft}
+          reply={detail.reply}
+          mutating={detail.mutating}
+          onDraftChange={detail.setDraft}
+          onCancelReply={() => detail.setReply(null)}
+          onSend={() => void detail.sendComment()}
+        />
+      )}
     </div>
   );
 };

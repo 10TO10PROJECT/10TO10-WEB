@@ -2,9 +2,12 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import AppHeader from "@/components/app/AppHeader";
+import GuestCommentGate from "@/components/guest/GuestCommentGate";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import type { CommunityPostDetail } from "@/lib/api/communityModels";
 import type { ReportResult, ReportTarget } from "@/lib/api/report";
+import { useIsGuest } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 import CommentInputBar from "./CommentInputBar";
 import CommentTile, { toCommentItem, type CommentItem } from "./CommentTile";
@@ -107,6 +110,34 @@ const CommentsSection = ({
   </>
 );
 
+interface GuestCommentsSectionProps {
+  comments: CommentItem[];
+  onReply: () => void;
+}
+
+/** 비로그인 댓글 영역. 첫 댓글만 보여 주고 나머지는 로그인 안내로 가린다. */
+const GuestCommentsSection = ({ comments, onReply }: GuestCommentsSectionProps) => {
+  const total = totalCommentCount(comments);
+  const preview = comments.slice(0, 1).map((comment) => ({ ...comment, replies: [] }));
+  return (
+    <>
+      <p className="border-t border-app-gray-100 px-5 pt-4 text-title-md font-semibold text-app-gray-600">
+        {`댓글 ${total}`}
+      </p>
+      {preview.map((comment) => (
+        <CommentTile
+          key={comment.id}
+          comment={comment}
+          highlightedCommentId={null}
+          onReply={onReply}
+          menuActionsFor={() => []}
+        />
+      ))}
+      <GuestCommentGate hiddenCount={total - preview.length} />
+    </>
+  );
+};
+
 interface PostDetailProps {
   detail: CommunityPostDetail;
   isSchoolPost: boolean;
@@ -116,6 +147,9 @@ const PostDetail = ({ detail, isSchoolPost }: PostDetailProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const myUserId = useMyUserId();
+  const isGuest = useIsGuest();
+  const { promptLoginIfGuest } = useLoginSheet();
+  const promptFor = (action: string) => promptLoginIfGuest({ action, screen: "게시글" });
   const { confirm, dialog: confirmDialog } = useConfirm();
   const { confirmAndBlock, dialog: blockDialog } = useBlockActions();
   const refetchDetail = () =>
@@ -165,6 +199,7 @@ const PostDetail = ({ detail, isSchoolPost }: PostDetailProps) => {
     ];
   };
 
+  const guestMenuActions: MoreMenuAction[] = [{ label: "신고", onSelected: () => void promptFor("신고를") }];
   const postMenuActions: MoreMenuAction[] = [
     { label: "신고", onSelected: () => setReportTarget({ kind: "post", postId: detail.id }) },
     { label: "차단", onSelected: () => void blockPostAuthor() },
@@ -175,35 +210,47 @@ const PostDetail = ({ detail, isSchoolPost }: PostDetailProps) => {
       <AppHeader
         title={appBarTitle(detail)}
         trailing={
-          canBlockPostAuthor ? (
-            <MoreMenuButton actions={postMenuActions} iconSize={20} iconClassName="bg-app-gray-800" className="px-4 py-3" />
+          isGuest || canBlockPostAuthor ? (
+            <MoreMenuButton actions={isGuest ? guestMenuActions : postMenuActions} iconSize={20} iconClassName="bg-app-gray-800" className="px-4 py-3" />
           ) : undefined
         }
       />
       <PostDetailBody
         detail={detail}
         isSaved={reactions.isSaved}
-        onLike={() => void reactions.toggleLike()}
-        onSave={() => void reactions.toggleSave()}
-        onCommentClick={composer.focusInput}
+        onLike={() => {
+          if (!promptFor("좋아요를")) void reactions.toggleLike();
+        }}
+        onSave={() => {
+          if (!promptFor("저장을")) void reactions.toggleSave();
+        }}
+        onCommentClick={() => {
+          if (!promptFor("댓글을")) composer.focusInput();
+        }}
       />
-      <CommentsSection
-        comments={comments}
-        sort={sort}
-        onSortChange={setSort}
-        highlightedCommentId={composer.replyingCommentId}
-        onReply={composer.startReply}
-        menuActionsFor={commentMenuActions}
-      />
-      <CommentInputBar
-        inputRef={composer.inputRef}
-        value={composer.text}
-        onChange={composer.setText}
-        isSubmitting={composer.isSubmitting}
-        placeholder={composer.replyingCommentId !== null ? "답글을 남겨보세요" : "댓글을 남겨보세요"}
-        onSubmit={() => void composer.submit()}
-        onBlur={composer.clearReply}
-      />
+      {isGuest ? (
+        <GuestCommentsSection comments={comments} onReply={() => void promptFor("댓글을")} />
+      ) : (
+        <>
+          <CommentsSection
+            comments={comments}
+            sort={sort}
+            onSortChange={setSort}
+            highlightedCommentId={composer.replyingCommentId}
+            onReply={composer.startReply}
+            menuActionsFor={commentMenuActions}
+          />
+          <CommentInputBar
+            inputRef={composer.inputRef}
+            value={composer.text}
+            onChange={composer.setText}
+            isSubmitting={composer.isSubmitting}
+            placeholder={composer.replyingCommentId !== null ? "답글을 남겨보세요" : "댓글을 남겨보세요"}
+            onSubmit={() => void composer.submit()}
+            onBlur={composer.clearReply}
+          />
+        </>
+      )}
       <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} onReported={handleReported} />
       {confirmDialog}
       {blockDialog}
@@ -230,7 +277,7 @@ const ApiCommunityPostDetailPage = () => {
           <LoadingView />
         ) : (
           <ErrorRetryView
-            message={apiErrorMessage(error, "게시글을 불러오지 못했어요.")}
+            message={apiErrorMessage(error, "게시글을 불러오지 못했어요.")} error={error}
             onRetry={isValidId ? () => refetch() : undefined}
           />
         )}

@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import MaskIcon from "@/components/app/community/MaskIcon";
 import menuIcon from "@/assets/app/common/menu.png";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
+import { isLoginRequiredError } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 
 interface PageFrameProps {
@@ -42,24 +44,29 @@ export const LoadingView = ({ className }: { className?: string }) => (
 
 interface ErrorRetryViewProps {
   message: string;
+  /** 넘기면 로그인이 필요해 실패한 경우 오류 대신 로그인 안내를 보여 준다. */
+  error?: unknown;
   onRetry?: () => void;
 }
 
 /** 불러오기 실패 안내. onRetry 가 있으면 `다시 시도` 버튼을 함께 보여 준다. */
-export const ErrorRetryView = ({ message, onRetry }: ErrorRetryViewProps) => (
-  <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
-    <p className="text-center text-title-md text-app-gray-600">{message}</p>
-    {onRetry && (
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 h-10 rounded-full bg-app-green2 px-6 text-body-md font-medium text-white"
-      >
-        다시 시도
-      </button>
-    )}
-  </div>
-);
+export const ErrorRetryView = ({ message, error, onRetry }: ErrorRetryViewProps) => {
+  if (isLoginRequiredError(error)) return <LoginNeededNotice />;
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+      <p className="text-center text-title-md text-app-gray-600">{message}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 h-10 rounded-full bg-app-green2 px-6 text-body-md font-medium text-white"
+        >
+          다시 시도
+        </button>
+      )}
+    </div>
+  );
+};
 
 interface EmptyMessageTextProps {
   message: string;

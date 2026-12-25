@@ -14,6 +14,7 @@ import {
   type AcademyCourse,
   type CourseDetail,
 } from "@/lib/api/explore";
+import { useIsGuest } from "@/lib/guest";
 import { getParentChildren, type ParentChild } from "@/lib/api/timetable";
 import { APP_QUERY_OPTIONS, BottomSheet, ErrorRetryView, LoadingView } from "./common";
 import { visitReservationPath } from "./routes";
@@ -34,7 +35,13 @@ export function formatTuitionFee(fee: number | null): string {
  * 자녀 중 한 명이라도 신청했는지라서, 이때는 신청 버튼을 막지 않는다.
  */
 export function useCanRegisterAgain(): boolean {
-  const children = useQuery({ queryKey: PARENT_CHILDREN_KEY, queryFn: getParentChildren, ...APP_QUERY_OPTIONS });
+  const isGuest = useIsGuest();
+  const children = useQuery({
+    queryKey: PARENT_CHILDREN_KEY,
+    queryFn: getParentChildren,
+    enabled: !isGuest,
+    ...APP_QUERY_OPTIONS,
+  });
   return (children.data?.length ?? 0) > 1;
 }
 

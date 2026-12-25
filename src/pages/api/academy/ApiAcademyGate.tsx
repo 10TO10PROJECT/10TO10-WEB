@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { logError } from "@/lib/errorLogger";
+import { isGuestSession } from "@/lib/guest";
 import { resolveHomePath, ACADEMY_HOME_PATH } from "@/lib/session";
 
 /**
@@ -21,11 +22,13 @@ const ApiAcademyGate = () => {
           setAllowed(true);
           return;
         }
-        navigate(homePath ?? "/", { replace: true });
+        navigate(homePath ?? "/auth", { replace: true });
       })
       .catch((error: unknown) => {
         if (cancelled) return;
         logError("ApiAcademyGate", error);
+        // 세션이 만료된 경우에는 RequireAuth 가 로그인 화면으로 보낸다.
+        if (isGuestSession()) return;
         navigate("/", { replace: true });
       });
     return () => {

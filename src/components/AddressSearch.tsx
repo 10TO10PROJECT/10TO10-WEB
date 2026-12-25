@@ -158,7 +158,7 @@ const AddressSearch = ({
     <div className="space-y-2">
       {showPostcode && (
         <div
-          className="fixed inset-0 z-[9999] flex flex-col bg-white"
+          className="fixed inset-0 z-[9999] flex flex-col bg-app-shell"
           role="dialog"
           aria-label="주소 검색"
         >

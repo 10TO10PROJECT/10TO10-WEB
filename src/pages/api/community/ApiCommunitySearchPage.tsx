@@ -50,7 +50,7 @@ const SearchResults = ({ query, type }: SearchResultsProps) => {
 
   if (isPending) return <LoadingView />;
   if (error) {
-    return <ErrorRetryView message={apiErrorMessage(error, "검색 결과를 불러오지 못했어요.")} onRetry={() => refetch()} />;
+    return <ErrorRetryView message={apiErrorMessage(error, "검색 결과를 불러오지 못했어요.")} error={error} onRetry={() => refetch()} />;
   }
   if (data.posts.length === 0) return <EmptyMessageText message="검색 결과가 없습니다." className="text-app-gray-400" />;
   return (

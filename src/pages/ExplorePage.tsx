@@ -408,7 +408,7 @@ const ExplorePage = () => {
     <div className="min-h-screen bg-app-shell pb-28">
       <div ref={aboveMapRef} className="bg-white">
         {/* 상단 "학원" / "설명회" 탭 + 우측 지역 선택 */}
-        <header className="sticky top-0 z-40 bg-white">
+        <header className="sticky top-0 z-40 mx-auto max-w-lg bg-white">
           <div className="mx-auto flex h-14 max-w-lg items-center px-5">
             <div role="tablist" className="flex items-center">
               {contentTabs.map((tab) => (

@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
 import { Button } from "@/components/ui/button";
 import { apiErrorMessage } from "@/lib/api/client";
+import { isLoginRequiredError } from "@/lib/guest";
 import { fetchFaqs, type ParentFaq } from "@/lib/api/support";
 import { LoadingView, MySubPage, myKeys } from "./parts";
 
@@ -35,6 +37,7 @@ const FaqList = () => {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   if (query.isPending) return <LoadingView className="py-6" />;
+  if (isLoginRequiredError(query.error)) return <LoginNeededNotice />;
   if (query.isError) {
     return (
       <div className="flex flex-col items-center py-3">

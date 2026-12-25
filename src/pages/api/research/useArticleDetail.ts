@@ -12,6 +12,7 @@ import {
   type ResearchComment,
 } from "@/lib/api/research";
 import { logError } from "@/lib/errorLogger";
+import { isGuestSession } from "@/lib/guest";
 import { showResearchError } from "./parts";
 
 export type ArticleState =
@@ -94,6 +95,7 @@ export function useArticleDetail(articleId: string) {
   }, [articleId, loadArticle, loadComments]);
 
   useEffect(() => {
+    if (isGuestSession()) return;
     let cancelled = false;
     fetchMe()
       .then((me) => {

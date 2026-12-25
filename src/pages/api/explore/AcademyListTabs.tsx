@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { User } from "lucide-react";
 import AppTag from "@/components/app/AppTag";
 import MaskIcon from "@/components/app/community/MaskIcon";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import {
   courseRegisteredLabel,
@@ -15,11 +16,13 @@ import {
   type AcademyNewsItem,
   type AcademyTeacher,
 } from "@/lib/api/explore";
+import { useIsGuest } from "@/lib/guest";
 import { formatTimeAgo } from "@/lib/researchFeed/format";
 import { APP_QUERY_OPTIONS, EmptyMessageText, ErrorRetryView, LoadingView, NetworkImage } from "./common";
 import CourseDetailSheet, { formatTuitionFee, useCanRegisterAgain } from "./CourseDetailSheet";
 import clockIcon from "@/assets/app/common/clock.png";
 
+const COURSE_LOGIN_REASON = { action: "수강료·수업 시간 확인을", screen: "학원" } as const;
 const SMALL_TAG_CLASS = "px-2 py-[3px] text-caption-ss";
 
 interface TabListProps<T> {
@@ -32,7 +35,7 @@ interface TabListProps<T> {
 /** 탭 목록의 로딩 · 오류 안내 · 빈 안내 공통 처리 */
 const TabList = <T,>({ query, errorMessage, emptyMessage, children }: TabListProps<T>) => {
   if (query.isPending) return <LoadingView />;
-  if (query.isError) return <ErrorRetryView message={apiErrorMessage(query.error, errorMessage)} />;
+  if (query.isError) return <ErrorRetryView message={apiErrorMessage(query.error, errorMessage)} error={query.error} />;
   if (query.data.length === 0) return <EmptyMessageText>{emptyMessage}</EmptyMessageText>;
   return <>{children(query.data)}</>;
 };
@@ -177,6 +180,25 @@ const CourseCard = ({ course, blocked, onOpen }: CourseCardProps) => {
   );
 };
 
+/** 비로그인 강좌 카드. 수강료·수업 시간은 실제 값 대신 자리만 흐리게 보여 준다. */
+const GuestCourseCard = ({ course, onOpen }: { course: AcademyCourse; onOpen: () => void }) => (
+  <button type="button" onClick={onOpen} className="w-full rounded-[14px] bg-app-gray-50 p-3.5 text-left">
+    {course.subjectLabel && (
+      <span className="mb-1 block text-body-sm font-medium text-app-gray-600">{course.subjectLabel}</span>
+    )}
+    <span className="flex items-center justify-between gap-2 text-body-md text-app-gray-700">
+      <span className="min-w-0 font-medium">{course.name}</span>
+      <span aria-hidden className="shrink-0 select-none font-extrabold text-app-text blur-[4px]">
+        월 000,000원
+      </span>
+    </span>
+    <span aria-hidden className="mt-1 block w-fit select-none text-body-sm text-app-gray-700 blur-[4px]">
+      요일 00:00~00:00
+    </span>
+    <span className="sr-only">수강료와 수업 시간은 로그인 후 볼 수 있어요</span>
+  </button>
+);
+
 export const AcademyCoursesTab = ({ academyId, academyName }: AcademyTabProps) => {
   const query = useQuery({
     queryKey: exploreKeys.courses(academyId),
@@ -185,11 +207,31 @@ export const AcademyCoursesTab = ({ academyId, academyName }: AcademyTabProps) =
   });
   const canRegisterAgain = useCanRegisterAgain();
   const [openCourse, setOpenCourse] = useState<AcademyCourse | null>(null);
+  const isGuest = useIsGuest();
+  const { promptLoginIfGuest } = useLoginSheet();
+  const promptLogin = () => promptLoginIfGuest(COURSE_LOGIN_REASON);
 
   return (
     <>
       <TabList query={query} errorMessage="강좌를 불러오지 못했어요." emptyMessage="등록된 강좌가 없습니다.">
-        {(courses) => (
+        {(courses) => isGuest ? (
+          <div className="p-5">
+            <ul className="space-y-2.5">
+              {courses.map((course) => (
+                <li key={course.id}>
+                  <GuestCourseCard course={course} onOpen={promptLogin} />
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={promptLogin}
+              className="mt-2.5 h-11 w-full rounded-xl border-[1.5px] border-app-main bg-white text-body-md font-extrabold text-app-primary-deep"
+            >
+              로그인하고 수강료·수업 시간 보기
+            </button>
+          </div>
+        ) : (
           <ul className="space-y-4 p-5">
             {courses.map((course) => (
               <li key={course.id}>

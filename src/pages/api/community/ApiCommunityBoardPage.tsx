@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import AppHeader from "@/components/app/AppHeader";
 import MaskIcon from "@/components/app/community/MaskIcon";
 import searchIcon from "@/assets/app/signup/search.png";
+import { useLoginSheet } from "@/contexts/LoginSheetContext";
 import { apiErrorMessage } from "@/lib/api/client";
 import CommunityPostTile from "./CommunityPostTile";
 import { EmptyMessageText, ErrorRetryView, LoadingView, PageFrame } from "./parts";
@@ -24,7 +25,7 @@ const BoardPostList = ({ schoolId }: BoardProps) => {
 
   if (isPending) return <LoadingView />;
   if (error) {
-    return <ErrorRetryView message={apiErrorMessage(error, "목록을 불러오지 못했어요.")} onRetry={() => refetch()} />;
+    return <ErrorRetryView message={apiErrorMessage(error, "목록을 불러오지 못했어요.")} error={error} onRetry={() => refetch()} />;
   }
   if (data.posts.length === 0) return <EmptyMessageText message="아직 게시글이 없어요." className="text-app-text" />;
   return (
@@ -40,10 +41,12 @@ const BoardPostList = ({ schoolId }: BoardProps) => {
 
 const Board = ({ schoolId }: BoardProps) => {
   const navigate = useNavigate();
+  const { promptLoginIfGuest } = useLoginSheet();
   const schoolName = useSchoolName(schoolId);
   const title = schoolId === null ? FREE_BOARD_TITLE : (schoolName ?? SCHOOL_BOARD_FALLBACK_TITLE);
 
   const openWrite = () => {
+    if (promptLoginIfGuest({ action: "글쓰기를", screen: "게시판" })) return;
     const state: SchoolNameState = schoolName ? { schoolName } : {};
     navigate(communityPaths.write(schoolId), { state });
   };

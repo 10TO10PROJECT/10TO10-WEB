@@ -258,7 +258,7 @@ const AdminHomePage = () => {
   return (
     <div className="min-h-screen bg-app-shell pb-28">
       {/* 앱 학원 홈 헤더: 텍스트 로고(높이 22px), 좌우 20px·위 12px·아래 20px */}
-      <header className="sticky top-0 z-40 bg-white">
+      <header className="sticky top-0 z-40 mx-auto max-w-lg bg-white">
         <div className="mx-auto flex max-w-lg items-center justify-between px-5 pb-5 pt-3">
           <div className="flex items-center gap-2">
             <Logo size="sm" showText={false} />

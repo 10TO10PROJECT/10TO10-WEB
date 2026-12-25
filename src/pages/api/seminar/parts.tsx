@@ -1,5 +1,7 @@
 // 설명회·예약·이벤트 화면이 함께 쓰는 표시용 부품. 앱 core/ui 의 같은 이름 위젯에 해당한다.
 import { useState, type ReactNode } from "react";
+import LoginNeededNotice from "@/components/guest/LoginNeededNotice";
+import { isLoginRequiredError } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 
 interface PageFrameProps {
@@ -24,25 +26,30 @@ export const LoadingView = () => (
 
 interface ErrorRetryViewProps {
   message: string;
+  /** 넘기면 로그인이 필요해 실패한 경우 오류 대신 로그인 안내를 보여 준다. */
+  error?: unknown;
   /** 있으면 `다시 시도` 버튼을 함께 보여 준다. */
   onRetry?: () => void;
 }
 
 /** 앱 ErrorRetryView: 불러오기 실패 안내. */
-export const ErrorRetryView = ({ message, onRetry }: ErrorRetryViewProps) => (
-  <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
-    <p className="text-center text-title-md text-app-gray-600">{message}</p>
-    {onRetry && (
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 h-10 rounded-full bg-app-green2 px-6 text-body-md font-medium text-white"
-      >
-        다시 시도
-      </button>
-    )}
-  </div>
-);
+export const ErrorRetryView = ({ message, error, onRetry }: ErrorRetryViewProps) => {
+  if (isLoginRequiredError(error)) return <LoginNeededNotice />;
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+      <p className="text-center text-title-md text-app-gray-600">{message}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 h-10 rounded-full bg-app-green2 px-6 text-body-md font-medium text-white"
+        >
+          다시 시도
+        </button>
+      )}
+    </div>
+  );
+};
 
 interface LabelValueRowProps {
   label: string;
